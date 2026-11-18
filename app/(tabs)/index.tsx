@@ -42,20 +42,18 @@ function advanceDate(dateStr, freq) {
 }
 const BILL_CATEGORIES = ['Rent & Lease','Utilities','Insurance','Loan Payment','Supplier Invoice','Equipment Lease','Professional Services','Payroll','Taxes','Software & Subscriptions','Other'];
 
-// App color themes. H = Deep Harbor (light navy & gold, default), B = Evergreen,
-// O = Original forest green, C = Slate (premium dark).
+// App color themes: the same four as the web app. R = Harbor (light navy & blue, the
+// default), M = Midnight, B = Evergreen, C = Slate. A phone that had one of the
+// retired themes saved (Deep Teal, Teal, Original) falls back to Harbor.
 const THEMES = {
-  H: { key:'H', name:'Deep Teal', bg:'#EDF4F5', card:'#FFFFFF', border:'rgba(0,0,0,0.08)',      text:'#103634', sub:'#5E7C7E', accent:'#0A5E66', gold:'#B9852B', chip:'#E3F0F0', danger:'#C0703A', input:'#E3F0F0' },
-  O: { key:'O', name:'Original',  bg:'#1c2e1c', card:'#2d4a35', border:'rgba(255,255,255,0.06)', text:'#FFFFFF', sub:'#7a9a7a', accent:'#a8d4a8', gold:'#FFD166', chip:'#3d5a45', danger:'#d4a8a8', input:'#1c2e1c' },
+  R: { key:'R', name:'Harbor',    bg:'#EEF3F8', card:'#FFFFFF', border:'rgba(0,0,0,0.08)',       text:'#0C2A44', sub:'#5F7183', accent:'#2A6FB0', gold:'#C08A2E', chip:'#E7F1F9', danger:'#C0703A', input:'#E7F1F9' },
+  M: { key:'M', name:'Midnight',  bg:'#0C2A44', card:'#123A5C', border:'rgba(255,255,255,0.10)', text:'#FFFFFF', sub:'#9DB4CC', accent:'#F2C14E', gold:'#F2C14E', chip:'#163A5C', danger:'#E5928A', input:'#0F3352' },
   B: { key:'B', name:'Evergreen', bg:'#F4F1E9', card:'#FFFFFF', border:'rgba(0,0,0,0.08)',       text:'#18271C', sub:'#6B7A6B', accent:'#2D7A4A', gold:'#B9852B', chip:'#EAE6DA', danger:'#B4472D', input:'#F0EEE6' },
   C: { key:'C', name:'Slate',     bg:'#16181D', card:'#21252C', border:'rgba(255,255,255,0.07)', text:'#FFFFFF', sub:'#9AA3AE', accent:'#5FCF9A', gold:'#E8B94A', chip:'#2A2F38', danger:'#E5928A', input:'#16181D' },
-  T: { key:'T', name:'Teal',      bg:'#EFF7F7', card:'#FFFFFF', border:'rgba(0,0,0,0.08)',       text:'#0F3A3E', sub:'#5F8489', accent:'#0E7C86', gold:'#B9852B', chip:'#E4F3F4', danger:'#C0703A', input:'#E4F3F4' },
-  M: { key:'M', name:'Midnight',  bg:'#0C2A44', card:'#123A5C', border:'rgba(255,255,255,0.10)', text:'#FFFFFF', sub:'#9DB4CC', accent:'#F2C14E', gold:'#F2C14E', chip:'#163A5C', danger:'#E5928A', input:'#0F3352' },
-  R: { key:'R', name:'Harbor',    bg:'#EEF3F8', card:'#FFFFFF', border:'rgba(0,0,0,0.08)',       text:'#0C2A44', sub:'#5F7183', accent:'#2A6FB0', gold:'#C08A2E', chip:'#E7F1F9', danger:'#C0703A', input:'#E7F1F9' },
 };
 
 // Order shown in the theme carousel; CARD_W drives snap spacing.
-const THEME_ORDER = ['H','T','M','R','O','B','C'];
+const THEME_ORDER = ['R','M','B','C'];
 const ROW_H = 46;            // height of one theme row (the dial shows exactly one)
 
 export default function HomeScreen() {
@@ -84,9 +82,9 @@ export default function HomeScreen() {
   const [pendingInvoiceNav, setPendingInvoiceNav] = useState(null);
   const [pendingExpenseNav, setPendingExpenseNav] = useState(null);
   const [pendingBillNav, setPendingBillNav] = useState(null);
-  const [themeKey, setThemeKey] = useState('H');
+  const [themeKey, setThemeKey] = useState('R');
   const themeScrollRef = useRef(null);
-  const t = THEMES[themeKey] || THEMES.H;
+  const t = THEMES[themeKey] || THEMES.R;
   useEffect(() => { AsyncStorage.getItem('themeKey').then(v => { if (v && THEMES[v]) { setThemeKey(v); requestAnimationFrame(()=>{ const i=THEME_ORDER.indexOf(v); if(i>=0) themeScrollRef.current?.scrollTo({y:i*ROW_H,animated:false}); }); } }).catch(()=>{}); }, []);
   useEffect(() => { AsyncStorage.getItem('recurringRules').then(v => { if (v) { try { setRecurringRules(JSON.parse(v)||[]); } catch(e){} } }).catch(()=>{}); }, []);
   // Ask about repeating items that are due once per company per session (so again
