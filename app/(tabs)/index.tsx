@@ -105,6 +105,8 @@ export default function HomeScreen() {
   const [pl, setPl] = useState<any>(null);          // { key, data } for one company + period
   const [plError, setPlError] = useState(false);
   const plReq = useRef(0);
+  const [ask, setAsk] = useState<any>(null);       // the open text prompt (Android), or null
+  const [askValue, setAskValue] = useState('');
   const plKey = (org?.id || '') + '|' + reportPeriod;
   // Load when the Reports screen opens, and again when the period or the company changes.
   useEffect(() => {
@@ -142,6 +144,44 @@ export default function HomeScreen() {
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [showCustomerDetail, setShowCustomerDetail] = useState(false);
   const [pendingCustomerNav, setPendingCustomerNav] = useState(null);
+
+  // Closing a list and then opening the next screen. On iPhone the list tells us when
+  // it has finished closing (onDismiss) and the next screen opens then. Android never
+  // sends that signal, so there the next screen is opened a moment after the list is
+  // hidden. Each step clears its "pending" note, so it can only run once.
+  function afterInvoiceListClosed() {
+    if(pendingInvoiceNav?.type==='add'){ setEditingInvoice(false); setInvoiceForm({clientName:'',clientEmail:'',poNumber:'',notes:'',taxRate:'',shipping:'',discount:'',issueDate:new Date().toISOString().slice(0,10),dueDate:'',recurring:''}); setLines([{description:'',quantity:'1',unitPrice:'',service:'',taxable:true}]); setShowInvoice(true); }
+    else if(pendingInvoiceNav?.type==='view'){ setSelectedInvoice(pendingInvoiceNav.inv); setShowDetail(true); }
+    setPendingInvoiceNav(null);
+  }
+  function afterExpenseListClosed() {
+    if(pendingExpenseNav?.type==='add'){ setEditingExpense(false); setExpenseForm({vendor:'',amount:'',description:'',category:'',date:new Date().toISOString().slice(0,10),paymentMethod:'',receiptNumber:''}); setShowExpense(true); }
+    else if(pendingExpenseNav?.type==='view'){ setSelectedExpense(pendingExpenseNav.item); setShowExpenseDetail(true); }
+    setPendingExpenseNav(null);
+  }
+  function afterBillListClosed() {
+    if(pendingBillNav?.type==='add'){ setEditingBill(false); setBillForm({vendor:'',amount:'',description:'',category:'',billDate:new Date().toISOString().slice(0,10),dueDate:'',recurring:''}); setShowBill(true); }
+    else if(pendingBillNav?.type==='view'){ setSelectedBill(pendingBillNav.item); setShowBillDetail(true); }
+    setPendingBillNav(null);
+  }
+  function afterCustomersClosed() {
+    if(pendingCustomerNav?.type==='view'){ setSelectedCustomer(pendingCustomerNav.cust); setShowCustomerDetail(true); }
+    setPendingCustomerNav(null);
+  }
+  function afterCustomerDetailClosed() {
+    if(pendingCustomerNav?.type==='edit' && pendingCustomerNav.cust){ const c=pendingCustomerNav.cust; setCustomerForm({name:c.name||'',company:c.company||'',contactName:c.contactName||'',email:c.email||'',phone:c.phone||'',cellPhone:c.cellPhone||'',officePhone:c.officePhone||'',salesperson:c.salesperson||'',notes:c.notes||'',dateAdded:c.dateAdded?String(c.dateAdded).slice(0,10):''}); setEditingCustomer(c); setShowCustomers(true); setShowCustomerForm(true); }
+    setPendingCustomerNav(null);
+  }
+  const notIOS = Platform.OS !== 'ios';
+  useEffect(() => { if (notIOS && !showInvoiceList && pendingInvoiceNav) { const id = setTimeout(afterInvoiceListClosed, 300); return () => clearTimeout(id); } }, [showInvoiceList, pendingInvoiceNav]);
+  useEffect(() => { if (notIOS && !showExpenseList && pendingExpenseNav) { const id = setTimeout(afterExpenseListClosed, 300); return () => clearTimeout(id); } }, [showExpenseList, pendingExpenseNav]);
+  useEffect(() => { if (notIOS && !showBillList && pendingBillNav) { const id = setTimeout(afterBillListClosed, 300); return () => clearTimeout(id); } }, [showBillList, pendingBillNav]);
+  useEffect(() => {
+    if (!notIOS || !pendingCustomerNav) return;
+    const run = pendingCustomerNav.type === 'view' ? (!showCustomers ? afterCustomersClosed : null)
+              : (!showCustomerDetail ? afterCustomerDetailClosed : null);
+    if (run) { const id = setTimeout(run, 300); return () => clearTimeout(id); }
+  }, [showCustomers, showCustomerDetail, pendingCustomerNav]);
   const [showCustomerDatePicker, setShowCustomerDatePicker] = useState(false);
   const [custCalViewYear, setCustCalViewYear] = useState(new Date().getFullYear());
   const [custCalViewMonth, setCustCalViewMonth] = useState(new Date().getMonth());
@@ -364,6 +404,18 @@ export default function HomeScreen() {
         setShowRegister(false);
       } else Alert.alert('Error', j.message || 'Registration failed');
     } catch(e) { Alert.alert('Error', 'Cannot connect'); }
+  }
+
+  // Ask the user to type something. On iPhone this is the system prompt, exactly as
+  // before. Android has no system text prompt (Alert.prompt does nothing there), so
+  // it gets a small window of our own, drawn at the bottom of this screen.
+  function promptText(title, message, buttonsOrCallback, type, defaultValue, keyboardType) {
+    if (Platform.OS === 'ios') return Alert.prompt(title, message, buttonsOrCallback, type, defaultValue, keyboardType);
+    const buttons = typeof buttonsOrCallback === 'function'
+      ? [{ text:'Cancel', style:'cancel' }, { text:'OK', onPress: buttonsOrCallback }]
+      : (buttonsOrCallback || [{ text:'OK' }]);
+    setAskValue(defaultValue || '');
+    setAsk({ title, message, buttons, secure: type === 'secure-text', keyboardType });
   }
 
   // GET helper that transparently refreshes the access token once on a 401.
@@ -638,7 +690,7 @@ export default function HomeScreen() {
   }
 
   async function recordPartialPayment(inv) {
-    Alert.prompt('Partial Payment', 'Enter amount (Invoice total: '+fmt(inv.total)+')',
+    promptText('Partial Payment', 'Enter amount (Invoice total: '+fmt(inv.total)+')',
       [
         { text:'Cancel', style:'cancel' },
         { text:'Record', onPress: async (amount) => {
@@ -722,7 +774,7 @@ export default function HomeScreen() {
       [
         { text:'Cancel', style:'cancel' },
         { text:'Continue', style:'destructive', onPress: () => {
-          Alert.prompt('Confirm your password', 'For your security, enter your password to permanently delete your account.', [
+          promptText('Confirm your password', 'For your security, enter your password to permanently delete your account.', [
             { text:'Cancel', style:'cancel' },
             { text:'Delete Forever', style:'destructive', onPress: async (pw) => {
               if (!pw) { Alert.alert('Password required', 'Please enter your password to delete your account.'); return; }
@@ -1024,11 +1076,7 @@ export default function HomeScreen() {
       {/* Expenses and Bills now live in their own list screens */}
 
       {/* Invoices List Modal */}
-      <Modal visible={showInvoiceList} animationType="slide" presentationStyle="pageSheet" onDismiss={()=>{
-        if(pendingInvoiceNav?.type==='add'){ setEditingInvoice(false); setInvoiceForm({clientName:'',clientEmail:'',poNumber:'',notes:'',taxRate:'',shipping:'',discount:'',issueDate:new Date().toISOString().slice(0,10),dueDate:'',recurring:''}); setLines([{description:'',quantity:'1',unitPrice:'',service:'',taxable:true}]); setShowInvoice(true); }
-        else if(pendingInvoiceNav?.type==='view'){ setSelectedInvoice(pendingInvoiceNav.inv); setShowDetail(true); }
-        setPendingInvoiceNav(null);
-      }}>
+      <Modal visible={showInvoiceList} animationType="slide" presentationStyle="pageSheet" onDismiss={afterInvoiceListClosed}>
         <ScrollView style={{flex:1,backgroundColor:t.bg}}>
           <View style={{padding:24,paddingTop:60}}>
             <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
@@ -1055,11 +1103,7 @@ export default function HomeScreen() {
       </Modal>
 
       {/* Expenses List Modal */}
-      <Modal visible={showExpenseList} animationType="slide" presentationStyle="pageSheet" onDismiss={()=>{
-        if(pendingExpenseNav?.type==='add'){ setEditingExpense(false); setExpenseForm({vendor:'',amount:'',description:'',category:'',date:new Date().toISOString().slice(0,10),paymentMethod:'',receiptNumber:''}); setShowExpense(true); }
-        else if(pendingExpenseNav?.type==='view'){ setSelectedExpense(pendingExpenseNav.item); setShowExpenseDetail(true); }
-        setPendingExpenseNav(null);
-      }}>
+      <Modal visible={showExpenseList} animationType="slide" presentationStyle="pageSheet" onDismiss={afterExpenseListClosed}>
         <ScrollView style={{flex:1,backgroundColor:t.bg}}>
           <View style={{padding:24,paddingTop:60}}>
             <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
@@ -1083,11 +1127,7 @@ export default function HomeScreen() {
       </Modal>
 
       {/* Bills List Modal */}
-      <Modal visible={showBillList} animationType="slide" presentationStyle="pageSheet" onDismiss={()=>{
-        if(pendingBillNav?.type==='add'){ setEditingBill(false); setBillForm({vendor:'',amount:'',description:'',category:'',billDate:new Date().toISOString().slice(0,10),dueDate:'',recurring:''}); setShowBill(true); }
-        else if(pendingBillNav?.type==='view'){ setSelectedBill(pendingBillNav.item); setShowBillDetail(true); }
-        setPendingBillNav(null);
-      }}>
+      <Modal visible={showBillList} animationType="slide" presentationStyle="pageSheet" onDismiss={afterBillListClosed}>
         <ScrollView style={{flex:1,backgroundColor:t.bg}}>
           <View style={{padding:24,paddingTop:60}}>
             <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
@@ -1461,7 +1501,7 @@ export default function HomeScreen() {
               <View style={{backgroundColor:t.card,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,maxHeight:'60%'}}>
                 <Text style={{color:t.accent,fontSize:16,fontWeight:'700',marginBottom:16,textAlign:'center'}}>Select Service</Text>
                 <ScrollView keyboardShouldPersistTaps="handled">
-                  <TouchableOpacity onPress={()=>{const li=servicePickerLine; Alert.prompt('New Service','Enter a service name',(text)=>{const s=(text||'').trim(); if(s){updateLine(li,'service',s);} setServicePickerLine(null);});}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,marginBottom:2}}>
+                  <TouchableOpacity onPress={()=>{const li=servicePickerLine; if(Platform.OS!=='ios') setServicePickerLine(null); promptText('New Service','Enter a service name',(text)=>{const s=(text||'').trim(); if(s){updateLine(li,'service',s);} setServicePickerLine(null);});}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,marginBottom:2}}>
                     <Text style={{color:t.gold,fontSize:15,fontWeight:'600'}}>+ Add new service…</Text>
                   </TouchableOpacity>
                   {servicePickerLine!==null && lines[servicePickerLine]?.service ? (
@@ -1612,7 +1652,7 @@ export default function HomeScreen() {
               <View style={{backgroundColor:t.card,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,maxHeight:'60%'}}>
                 <Text style={{color:t.accent,fontSize:16,fontWeight:'700',marginBottom:16,textAlign:'center'}}>Select Category</Text>
                 <ScrollView>
-                  <TouchableOpacity onPress={()=>{Alert.prompt('New Category','Enter a category name',(text)=>{const t=(text||'').trim(); if(t){setExpenseForm(f=>({...f,category:t}));setShowExpenseCategoryPicker(false);}});}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,marginBottom:2}}>
+                  <TouchableOpacity onPress={()=>{if(Platform.OS!=='ios') setShowExpenseCategoryPicker(false); promptText('New Category','Enter a category name',(text)=>{const t=(text||'').trim(); if(t){setExpenseForm(f=>({...f,category:t}));setShowExpenseCategoryPicker(false);}});}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,marginBottom:2}}>
                     <Text style={{color:t.accent,fontSize:15,fontWeight:'600'}}>+ Add new category…</Text>
                   </TouchableOpacity>
                   {[...EXPENSE_CATEGORIES, ...[...new Set([...expenses,...bills].map(x=>x.category).filter(Boolean))].filter(c=>!EXPENSE_CATEGORIES.includes(c))].sort((a,b)=>a==='Other'?1:b==='Other'?-1:a.localeCompare(b)).map(cat=>(
@@ -1727,7 +1767,7 @@ export default function HomeScreen() {
               <View style={{backgroundColor:t.card,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,maxHeight:'60%'}}>
                 <Text style={{color:t.accent,fontSize:16,fontWeight:'700',marginBottom:16,textAlign:'center'}}>Select Category</Text>
                 <ScrollView>
-                  <TouchableOpacity onPress={()=>{Alert.prompt('New Category','Enter a category name',(text)=>{const t=(text||'').trim(); if(t){setBillForm(f=>({...f,category:t}));setShowBillCategoryPicker(false);}});}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,marginBottom:2}}>
+                  <TouchableOpacity onPress={()=>{if(Platform.OS!=='ios') setShowBillCategoryPicker(false); promptText('New Category','Enter a category name',(text)=>{const t=(text||'').trim(); if(t){setBillForm(f=>({...f,category:t}));setShowBillCategoryPicker(false);}});}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,marginBottom:2}}>
                     <Text style={{color:t.accent,fontSize:15,fontWeight:'600'}}>+ Add new category…</Text>
                   </TouchableOpacity>
                   {[...BILL_CATEGORIES, ...[...new Set([...expenses,...bills].map(x=>x.category).filter(Boolean))].filter(c=>!BILL_CATEGORIES.includes(c))].sort((a,b)=>a==='Other'?1:b==='Other'?-1:a.localeCompare(b)).map(cat=>(
@@ -1998,10 +2038,7 @@ export default function HomeScreen() {
         </ScrollView>
       </Modal>
       {/* Customers Modal */}
-      <Modal visible={showCustomers} animationType="slide" presentationStyle="pageSheet" onDismiss={()=>{
-        if(pendingCustomerNav?.type==='view'){ setSelectedCustomer(pendingCustomerNav.cust); setShowCustomerDetail(true); }
-        setPendingCustomerNav(null);
-      }}>
+      <Modal visible={showCustomers} animationType="slide" presentationStyle="pageSheet" onDismiss={afterCustomersClosed}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{flex:1,backgroundColor:t.bg}}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:24,paddingTop:60}}>
             <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:28}}>
@@ -2198,10 +2235,7 @@ export default function HomeScreen() {
       </Modal>
 
       {/* Customer Detail Modal */}
-      <Modal visible={showCustomerDetail} animationType="slide" presentationStyle="pageSheet" onDismiss={()=>{
-        if(pendingCustomerNav?.type==='edit' && pendingCustomerNav.cust){ const c=pendingCustomerNav.cust; setCustomerForm({name:c.name||'',company:c.company||'',contactName:c.contactName||'',email:c.email||'',phone:c.phone||'',cellPhone:c.cellPhone||'',officePhone:c.officePhone||'',salesperson:c.salesperson||'',notes:c.notes||'',dateAdded:c.dateAdded?String(c.dateAdded).slice(0,10):''}); setEditingCustomer(c); setShowCustomers(true); setShowCustomerForm(true); }
-        setPendingCustomerNav(null);
-      }}>
+      <Modal visible={showCustomerDetail} animationType="slide" presentationStyle="pageSheet" onDismiss={afterCustomerDetailClosed}>
         <ScrollView style={{flex:1,backgroundColor:t.bg}}>
           <View style={{padding:24,paddingTop:60}}>
             <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:24}}>
@@ -2314,6 +2348,24 @@ export default function HomeScreen() {
         </ScrollView>
       </Modal>
 
+
+      {/* Text prompt for Android (iPhone uses the system prompt) */}
+      <Modal visible={!!ask} transparent animationType="fade" onRequestClose={()=>setAsk(null)}>
+        <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.5)',paddingHorizontal:28,paddingTop:110}}>
+          <View style={{backgroundColor:t.card,borderRadius:16,padding:20,borderWidth:1,borderColor:t.border}}>
+            <Text style={{color:t.text,fontSize:17,fontWeight:'700',marginBottom:6}}>{ask?.title}</Text>
+            {ask?.message ? <Text style={{color:t.sub,fontSize:14,marginBottom:14}}>{ask.message}</Text> : null}
+            <TextInput autoFocus value={askValue} onChangeText={setAskValue} secureTextEntry={!!ask?.secure} keyboardType={ask?.keyboardType || 'default'} autoCapitalize={ask?.secure ? 'none' : 'sentences'} style={{backgroundColor:t.input,borderRadius:10,padding:12,color:t.text,fontSize:16,marginBottom:16,borderWidth:1,borderColor:t.border}} />
+            <View style={{flexDirection:'row',justifyContent:'flex-end',gap:10}}>
+              {(ask?.buttons || []).map((b,idx)=>(
+                <TouchableOpacity key={idx} onPress={()=>{ const v = askValue; setAsk(null); setAskValue(''); if (b.onPress) b.onPress(v); }} style={{paddingVertical:10,paddingHorizontal:16,borderRadius:10,backgroundColor: b.style==='cancel' ? t.chip : (b.style==='destructive' ? t.danger : t.accent)}}>
+                  <Text style={{color: b.style==='cancel' ? t.text : t.bg,fontSize:14,fontWeight:'600'}}>{b.text}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
