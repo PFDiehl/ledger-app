@@ -99,6 +99,17 @@ export default function HomeScreen() {
   const [showRegister, setShowRegister] = useState(false);
   const [showReports, setShowReports] = useState(false);
   const [reportPeriod, setReportPeriod] = useState('ytd');
+  // Profit & Loss comes from the server's general ledger (the same report the web
+  // shows), never from a sum of the invoices and expenses loaded on the phone:
+  // most of a company's books are categorized bank activity the phone doesn't hold.
+  const [pl, setPl] = useState<any>(null);          // { key, data } for one company + period
+  const [plError, setPlError] = useState(false);
+  const plReq = useRef(0);
+  const plKey = (org?.id || '') + '|' + reportPeriod;
+  // Load when the Reports screen opens, and again when the period or the company changes.
+  useEffect(() => {
+    if (showReports && org?.id && token) loadPL(org.id, token, reportPeriod);
+  }, [showReports, reportPeriod, org?.id]);
   const [showExpenseCategoryPicker, setShowExpenseCategoryPicker] = useState(false);
   const [showBillCategoryPicker, setShowBillCategoryPicker] = useState(false);
   const [billDatePickerVisible, setBillDatePickerVisible] = useState(false);
@@ -184,7 +195,7 @@ export default function HomeScreen() {
     } catch(e) {}
     setToken(null); activateOrg(null); setOrgs([]); setShowOrgPicker(false); setUser(null);
     // Nothing from this login should still be on screen for the next person who signs in.
-    setInvoices([]); setExpenses([]); setBills([]); setCustomers([]); setVendors([]);
+    setInvoices([]); setExpenses([]); setBills([]); setCustomers([]); setVendors([]); setPl(null);
   }
 
   // Exchange the stored refresh token for a fresh access token.
@@ -239,7 +250,7 @@ export default function HomeScreen() {
     if (!next || next.id === org?.id) return;
     // Clear the previous company's records straight away, so they can never be shown
     // or acted on under the new company's name while the new ones load.
-    setInvoices([]); setExpenses([]); setBills([]); setCustomers([]); setVendors([]);
+    setInvoices([]); setExpenses([]); setBills([]); setCustomers([]); setVendors([]); setPl(null);
     setSelectedInvoice(null); setSelectedExpense(null); setSelectedBill(null); setSelectedCustomer(null); setSelectedVendor(null);
     activateOrg(next);
     AsyncStorage.setItem('activeOrgId', next.id).catch(()=>{});
@@ -363,6 +374,29 @@ export default function HomeScreen() {
       if (fresh) r = await fetch(API+path, { headers:{ Authorization:'Bearer '+fresh } });
     }
     return r;
+  }
+
+  // Date range the Reports screen asks for. "This Year" is 1 Jan to 31 Dec, the
+  // same range as "Full year" on the web, so the two always show the same totals.
+  function plRange(period) {
+    const now = new Date(); const y = now.getFullYear(); const m = now.getMonth();
+    const pad = (n) => String(n).padStart(2,'0');
+    if (period === 'month') return { from: y+'-'+pad(m+1)+'-01', to: y+'-'+pad(m+1)+'-'+pad(new Date(y, m+1, 0).getDate()) };
+    if (period === 'ytd')   return { from: y+'-01-01', to: y+'-12-31' };
+    return { from: '2000-01-01', to: '2099-12-31' };
+  }
+  async function loadPL(orgId, tok, period) {
+    const req = ++plReq.current;
+    const key = orgId + '|' + period;
+    setPlError(false);
+    try {
+      const { from, to } = plRange(period);
+      const r = await authedGet('/orgs/'+orgId+'/reports/pl?from='+from+'&to='+to+'&basis=accrual', tok);
+      const j = await r.json();
+      if (req !== plReq.current || orgId !== activeOrgRef.current) return;   // an older or other-company reply
+      if (j && j.success && j.data) setPl({ key, data: j.data });
+      else setPlError(true);
+    } catch(e) { if (req === plReq.current) setPlError(true); }
   }
 
   async function loadInvoices(orgId, tok) {
@@ -764,7 +798,7 @@ export default function HomeScreen() {
     setShowBill(true);
   }
 
-  function fmt(n) { return '$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2}); }
+  function fmt(n) { const v = Number(n||0); return (v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 
   // While we try to restore a saved session on launch, show a brief splash
   // instead of flashing the login screen.
@@ -1840,11 +1874,11 @@ export default function HomeScreen() {
                 <Text style={{color:t.accent,fontSize:16,fontWeight:'600'}}>Done</Text>
               </TouchableOpacity>
             </View>
-            <Text style={{color:t.sub,fontSize:14,marginBottom:20}}>Profit & Loss summary</Text>
+            <Text style={{color:t.sub,fontSize:14,marginBottom:20}}>Profit & Loss from your books</Text>
 
             {/* Period toggle */}
             <View style={{flexDirection:'row',backgroundColor:t.chip,borderRadius:10,padding:4,marginBottom:24}}>
-              {[{k:'month',l:'This Month'},{k:'ytd',l:'Year to Date'},{k:'all',l:'All Time'}].map(p=>(
+              {[{k:'month',l:'This Month'},{k:'ytd',l:'This Year'},{k:'all',l:'All Time'}].map(p=>(
                 <TouchableOpacity key={p.k} onPress={()=>setReportPeriod(p.k)} style={{flex:1,paddingVertical:8,borderRadius:8,alignItems:'center',backgroundColor: reportPeriod===p.k ? t.card : 'transparent', shadowColor:'#000', shadowOpacity: reportPeriod===p.k?0.08:0, shadowRadius:3, shadowOffset:{width:0,height:1}}}>
                   <Text style={{fontSize:12.5,fontWeight:'600',color: reportPeriod===p.k ? t.text : t.sub}}>{p.l}</Text>
                 </TouchableOpacity>
@@ -1852,43 +1886,97 @@ export default function HomeScreen() {
             </View>
 
             {(() => {
-              const fInv = invoices.filter(i=>inPeriod(i.issueDate,reportPeriod));
-              const fExp = expenses.filter(e=>inPeriod(e.date,reportPeriod));
-              const fPaidBills = bills.filter(b=>b.status==='paid' && inPeriod(b.billDate||b.dueDate||b.createdAt,reportPeriod));
-              const invoiced = fInv.reduce((s,i)=>s+Number(i.total||0),0);
-              const paid = fInv.filter(i=>i.status==='paid').reduce((s,i)=>s+Number(i.total||0),0);
-              const outstanding = fInv.filter(i=>i.status!=='paid').reduce((s,i)=>s+Number(i.total||0),0);
-              const costItems = [...fExp.map(e=>({category:e.category, amount:Number(e.amount||0)})), ...fPaidBills.map(b=>({category:b.category, amount:Number(b.amount||0)}))];
-              const totalExp = costItems.reduce((s,x)=>s+x.amount,0);
-              const owed = bills.filter(b=>b.status!=='paid').reduce((s,b)=>s+Number(b.amount||0),0);
-              const net = paid - totalExp;
-              const byCat = {};
-              costItems.forEach(x=>{ const c=x.category||'Other'; byCat[c]=(byCat[c]||0)+x.amount; });
-              const cats = Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]);
-              const svcRev = {};
-              fInv.forEach(inv=>(inv.lines||[]).forEach(l=>{ const k=l.service||'Unassigned'; svcRev[k]=(svcRev[k]||0)+Number(l.amount||0); }));
-              const svcKeys = Object.keys(svcRev).sort((a,b)=> a==='Unassigned'?1 : b==='Unassigned'?-1 : svcRev[b]-svcRev[a]);
-              const hasServices = svcKeys.some(k=>k!=='Unassigned');
               const card = {backgroundColor:t.card,borderRadius:14,padding:18,marginBottom:16,borderWidth:1,borderColor:t.border};
               const hdr = {color:t.sub,fontSize:12,fontWeight:'700',letterSpacing:1,marginBottom:10};
               const row = (label,val,color,bold)=>(
                 <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:bold?0:12}}>
-                  <Text style={{color:t.text,fontSize: bold?16:14,fontWeight: bold?'700':'400'}}>{label}</Text>
+                  <Text style={{color:t.text,fontSize: bold?16:14,fontWeight: bold?'700':'400',flex:1,paddingRight:12}}>{label}</Text>
                   <Text style={{color:color,fontSize: bold?20:14,fontWeight: bold?'700':'600'}}>{fmt(val)}</Text>
                 </View>
               );
+              const catRow = (c,idx,last,color)=>(
+                <View key={c.category+idx} style={{flexDirection:'row',justifyContent:'space-between',marginBottom:last?0:10}}>
+                  <Text style={{color:t.text,fontSize:14,flex:1,paddingRight:12}}>{c.category}</Text>
+                  <Text style={{color:color,fontSize:14,fontWeight:'500'}}>{fmt(c.amount)}</Text>
+                </View>
+              );
+
+              // Profit & Loss: the server's figures for this company and period, or nothing.
+              const d = pl && pl.key === plKey ? pl.data : null;
+              let plView;
+              if (!d && plError) {
+                plView = (
+                  <View style={card}>
+                    <Text style={{color:t.text,fontSize:14,marginBottom:14}}>Could not load the report. Check your connection and try again.</Text>
+                    <TouchableOpacity onPress={()=>{ if(org&&token) loadPL(org.id,token,reportPeriod); }} style={{backgroundColor:t.chip,borderRadius:10,padding:12,alignItems:'center'}}>
+                      <Text style={{color:t.accent,fontSize:14,fontWeight:'600'}}>Try again</Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              } else if (!d) {
+                plView = (<View style={card}><Text style={{color:t.sub,fontSize:14}}>Loading your report…</Text></View>);
+              } else {
+                const rev = d.revenueByCategory || [];
+                const exp = d.expenseByCategory || [];
+                const revenue = Number(d.revenue||0), expTotal = Number(d.expenses||0), net = Number(d.netIncome||0);
+                const tone = net>=0 ? tPos : t.danger;
+                plView = (
+                  <View>
+                    <Text style={hdr}>REVENUE</Text>
+                    <View style={card}>
+                      {rev.map((c,idx)=>catRow(c,idx,false,tPos))}
+                      {rev.length===0 && <Text style={{color:t.sub,fontSize:13,fontStyle:'italic',marginBottom:10}}>No revenue in this period</Text>}
+                      <View style={{height:1,backgroundColor:t.border,marginTop:2,marginBottom:12}}/>
+                      {row('Total revenue', revenue, tPos, true)}
+                    </View>
+
+                    <Text style={hdr}>EXPENSES</Text>
+                    <View style={card}>
+                      {exp.map((c,idx)=>catRow(c,idx,false,t.danger))}
+                      {exp.length===0 && <Text style={{color:t.sub,fontSize:13,fontStyle:'italic',marginBottom:10}}>No expenses in this period</Text>}
+                      <View style={{height:1,backgroundColor:t.border,marginTop:2,marginBottom:12}}/>
+                      {row('Total expenses', expTotal, t.danger, true)}
+                    </View>
+
+                    <Text style={hdr}>NET INCOME</Text>
+                    <View style={[card,{backgroundColor: tone+'1F', borderColor: tone+'55'}]}>
+                      {row('Total revenue', revenue, tPos)}
+                      {row('Less expenses', expTotal, t.danger)}
+                      <View style={{height:1,backgroundColor: tone+'55',marginVertical:12}}/>
+                      {row(net>=0?'Net profit':'Net loss', net, tone, true)}
+                    </View>
+                    <Text style={{color:t.sub,fontSize:11,marginTop:-6,marginBottom:24}}>Accrual basis. These are the same figures as the Profit & Loss report on the web.</Text>
+                  </View>
+                );
+              }
+
+              // Invoices: a summary of the invoices on this phone, separate from the P&L above.
+              const fInv = invoices.filter(i=>inPeriod(i.issueDate,reportPeriod));
+              const invoiced = fInv.reduce((s,i)=>s+Number(i.total||0),0);
+              const paid = fInv.filter(i=>i.status==='paid').reduce((s,i)=>s+Number(i.total||0),0);
+              const outstanding = fInv.filter(i=>i.status!=='paid').reduce((s,i)=>s+Number(i.total||0),0);
+              const owed = bills.filter(b=>b.status!=='paid').reduce((s,b)=>s+Number((b.balance ?? b.amount) || 0),0);
+              const svcRev = {};
+              fInv.forEach(inv=>(inv.lines||[]).forEach(l=>{ const k=l.service||'Unassigned'; svcRev[k]=(svcRev[k]||0)+Number(l.amount||0); }));
+              const svcKeys = Object.keys(svcRev).sort((a,b)=> a==='Unassigned'?1 : b==='Unassigned'?-1 : svcRev[b]-svcRev[a]);
+              const hasServices = svcKeys.some(k=>k!=='Unassigned');
               return (
                 <View>
-                  <Text style={hdr}>INCOME</Text>
+                  {plView}
+
+                  <Text style={hdr}>INVOICES</Text>
                   <View style={card}>
                     {row('Total invoiced', invoiced, t.text)}
                     {row('Paid', paid, tPos)}
-                    {row('Outstanding', outstanding, t.gold)}
+                    <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
+                      <Text style={{color:t.text,fontSize:14}}>Outstanding</Text>
+                      <Text style={{color:t.gold,fontSize:14,fontWeight:'600'}}>{fmt(outstanding)}</Text>
+                    </View>
                   </View>
 
                   {hasServices && (
                     <View>
-                      <Text style={hdr}>REVENUE BY SERVICE</Text>
+                      <Text style={hdr}>INVOICED BY SERVICE</Text>
                       <View style={card}>
                         {svcKeys.map((s,idx)=>(
                           <View key={s} style={{flexDirection:'row',justifyContent:'space-between',marginBottom:idx===svcKeys.length-1?0:10}}>
@@ -1901,27 +1989,7 @@ export default function HomeScreen() {
                     </View>
                   )}
 
-                  <Text style={hdr}>EXPENSES</Text>
-                  <View style={card}>
-                    {row('Total expenses', totalExp, t.danger)}
-                    {cats.length>0 && <View style={{height:1,backgroundColor:t.border,marginVertical:10}}/>}
-                    {cats.map(c=>(
-                      <View key={c} style={{flexDirection:'row',justifyContent:'space-between',marginBottom:8}}>
-                        <Text style={{color:t.sub,fontSize:13}}>{c}</Text>
-                        <Text style={{color:t.danger,fontSize:13,fontWeight:'500'}}>{fmt(byCat[c])}</Text>
-                      </View>
-                    ))}
-                    {cats.length===0 && <Text style={{color:t.sub,fontSize:13,fontStyle:'italic'}}>No expenses in this period</Text>}
-                  </View>
-
-                  {owed > 0 ? <Text style={{color:t.gold,fontSize:12,marginBottom:16}}>Unpaid bills still owed (not counted in profit): {fmt(owed)}</Text> : null}
-                  <Text style={hdr}>NET INCOME</Text>
-                  <View style={[card,{backgroundColor: (net>=0?tPos:t.danger)+'1F', borderColor: (net>=0?tPos:t.danger)+'55'}]}>
-                    {row('Revenue (paid)', paid, tPos)}
-                    {row('Less expenses', totalExp, t.danger)}
-                    <View style={{height:1,backgroundColor: (net>=0?tPos:t.danger)+'55',marginVertical:12}}/>
-                    {row(net>=0?'Net profit':'Net loss', net, net>=0?tPos:t.danger, true)}
-                  </View>
+                  {owed > 0 ? <Text style={{color:t.gold,fontSize:12,marginBottom:16}}>Unpaid bills still owed: {fmt(owed)}</Text> : null}
                   <View style={{height:40}}/>
                 </View>
               );
