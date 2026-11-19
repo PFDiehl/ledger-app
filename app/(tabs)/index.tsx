@@ -85,6 +85,8 @@ export default function HomeScreen() {
   const [themeKey, setThemeKey] = useState('R');
   const themeScrollRef = useRef(null);
   const t = THEMES[themeKey] || THEMES.R;
+  // Money-in green that reads on both the light and the dark themes.
+  const tPos = t.text === '#FFFFFF' ? '#5FCF9A' : '#2D7A4A';
   useEffect(() => { AsyncStorage.getItem('themeKey').then(v => { if (v && THEMES[v]) { setThemeKey(v); requestAnimationFrame(()=>{ const i=THEME_ORDER.indexOf(v); if(i>=0) themeScrollRef.current?.scrollTo({y:i*ROW_H,animated:false}); }); } }).catch(()=>{}); }, []);
   useEffect(() => { AsyncStorage.getItem('recurringRules').then(v => { if (v) { try { setRecurringRules(JSON.parse(v)||[]); } catch(e){} } }).catch(()=>{}); }, []);
   // Ask about repeating items that are due once per company per session (so again
@@ -810,9 +812,9 @@ export default function HomeScreen() {
           <Text style={{fontSize:32,fontWeight:'700',color:t.accent,marginBottom:2}}>Mountain Top</Text>
           <Text style={{fontSize:32,fontWeight:'700',color:t.accent,marginBottom:8}}>Ledger</Text>
           <Text style={{fontSize:14,color:t.sub,marginBottom:40}}>Built for where you are going</Text>
-          <TextInput style={{width:'100%',backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,marginBottom:12}} placeholder="Email" placeholderTextColor="#7A9A7A" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+          <TextInput style={{width:'100%',backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,marginBottom:12}} placeholder="Email" placeholderTextColor={t.sub} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
           <View style={{width:'100%',marginBottom:20}}>
-            <TextInput style={{width:'100%',backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,paddingRight:60}} placeholder="Password" placeholderTextColor="#7A9A7A" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} />
+            <TextInput style={{width:'100%',backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,paddingRight:60}} placeholder="Password" placeholderTextColor={t.sub} value={password} onChangeText={setPassword} secureTextEntry={!showPassword} />
             <TouchableOpacity onPress={()=>setShowPassword(p=>!p)} style={{position:'absolute',right:16,top:16}}>
               <Text style={{color:t.sub,fontSize:14}}>{showPassword ? 'Hide' : 'Show'}</Text>
             </TouchableOpacity>
@@ -849,14 +851,14 @@ export default function HomeScreen() {
               <Text style={{fontSize:28,fontWeight:'700',color:t.accent,marginBottom:4}}>Create account</Text>
               <Text style={{fontSize:14,color:t.sub,marginBottom:32}}>Start your free trial today</Text>
               <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>FULL NAME</Text>
-              <TextInput style={{backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,marginBottom:16,borderWidth:1,borderColor:'#4D6A55'}} value={regForm.fullName} onChangeText={v=>setRegForm(f=>({...f,fullName:v}))} placeholder="Jane Smith" placeholderTextColor="#7A9A7A" />
+              <TextInput style={{backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,marginBottom:16,borderWidth:1,borderColor:t.border}} value={regForm.fullName} onChangeText={v=>setRegForm(f=>({...f,fullName:v}))} placeholder="Jane Smith" placeholderTextColor={t.sub} />
               <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>COMPANY NAME</Text>
-              <TextInput style={{backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,marginBottom:16,borderWidth:1,borderColor:'#4D6A55'}} value={regForm.orgName} onChangeText={v=>setRegForm(f=>({...f,orgName:v}))} placeholder="Acme Co." placeholderTextColor="#7A9A7A" />
+              <TextInput style={{backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,marginBottom:16,borderWidth:1,borderColor:t.border}} value={regForm.orgName} onChangeText={v=>setRegForm(f=>({...f,orgName:v}))} placeholder="Acme Co." placeholderTextColor={t.sub} />
               <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>EMAIL</Text>
-              <TextInput style={{backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,marginBottom:16,borderWidth:1,borderColor:'#4D6A55'}} value={regForm.email} onChangeText={v=>setRegForm(f=>({...f,email:v}))} placeholder="you@company.com" placeholderTextColor="#7A9A7A" keyboardType="email-address" autoCapitalize="none" />
+              <TextInput style={{backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,marginBottom:16,borderWidth:1,borderColor:t.border}} value={regForm.email} onChangeText={v=>setRegForm(f=>({...f,email:v}))} placeholder="you@company.com" placeholderTextColor={t.sub} keyboardType="email-address" autoCapitalize="none" />
               <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>PASSWORD</Text>
               <View style={{width:'100%',marginBottom:16}}>
-                <TextInput style={{backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,paddingRight:60,borderWidth:1,borderColor:'#4D6A55'}} value={regForm.password} onChangeText={v=>setRegForm(f=>({...f,password:v}))} placeholder="Min 8 characters" placeholderTextColor="#7A9A7A" secureTextEntry={!showRegPassword} />
+                <TextInput style={{backgroundColor:t.chip,borderRadius:12,padding:16,color:t.text,fontSize:16,paddingRight:60,borderWidth:1,borderColor:t.border}} value={regForm.password} onChangeText={v=>setRegForm(f=>({...f,password:v}))} placeholder="Min 8 characters" placeholderTextColor={t.sub} secureTextEntry={!showRegPassword} />
                 <TouchableOpacity onPress={()=>setShowRegPassword(p=>!p)} style={{position:'absolute',right:16,top:16}}>
                   <Text style={{color:t.sub,fontSize:14}}>{showRegPassword ? 'Hide' : 'Show'}</Text>
                 </TouchableOpacity>
@@ -1297,16 +1299,16 @@ export default function HomeScreen() {
             </View>
 
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>CLIENT NAME</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={invoiceForm.clientName} onChangeText={v=>setInvoiceForm(f=>({...f,clientName:v}))} placeholder="Acme Corp" placeholderTextColor="#7A9A7A" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={invoiceForm.clientName} onChangeText={v=>setInvoiceForm(f=>({...f,clientName:v}))} placeholder="Acme Corp" placeholderTextColor={t.sub} />
 
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>CLIENT EMAIL</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={invoiceForm.clientEmail} onChangeText={v=>setInvoiceForm(f=>({...f,clientEmail:v}))} placeholder="client@example.com" placeholderTextColor="#7A9A7A" keyboardType="email-address" autoCapitalize="none" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={invoiceForm.clientEmail} onChangeText={v=>setInvoiceForm(f=>({...f,clientEmail:v}))} placeholder="client@example.com" placeholderTextColor={t.sub} keyboardType="email-address" autoCapitalize="none" />
 
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>PO / WORK ORDER NUMBER (OPTIONAL)</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={invoiceForm.poNumber} onChangeText={v=>setInvoiceForm(f=>({...f,poNumber:v}))} placeholder="PO-12345" placeholderTextColor="#7A9A7A" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={invoiceForm.poNumber} onChangeText={v=>setInvoiceForm(f=>({...f,poNumber:v}))} placeholder="PO-12345" placeholderTextColor={t.sub} />
 
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>SALESPERSON (OPTIONAL)</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:24,borderWidth:1,borderColor:t.chip}} value={invoiceForm.salesperson || ''} onChangeText={v=>setInvoiceForm(f=>({...f,salesperson:v}))} placeholder="Jane Smith" placeholderTextColor="#7A9A7A" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:24,borderWidth:1,borderColor:t.chip}} value={invoiceForm.salesperson || ''} onChangeText={v=>setInvoiceForm(f=>({...f,salesperson:v}))} placeholder="Jane Smith" placeholderTextColor={t.sub} />
 
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>INVOICE DATE</Text>
             <TouchableOpacity onPress={()=>{setInvCalYear(new Date().getFullYear());setInvCalMonth(new Date().getMonth());setInvoiceDatePickerVisible(true);}} style={{backgroundColor:t.card,borderRadius:10,padding:14,marginBottom:16,borderWidth:1,borderColor:t.chip,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
@@ -1388,7 +1390,7 @@ export default function HomeScreen() {
                     </TouchableOpacity>
                   )}
                 </View>
-                <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14,marginBottom:8}} value={line.description} onChangeText={v=>updateLine(i,'description',v)} placeholder="Description" placeholderTextColor="#7A9A7A" />
+                <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14,marginBottom:8}} value={line.description} onChangeText={v=>updateLine(i,'description',v)} placeholder="Description" placeholderTextColor={t.sub} />
                 <Text style={{color:t.sub,fontSize:10,marginBottom:4}}>SERVICE (OPTIONAL)</Text>
                 <TouchableOpacity onPress={()=>setServicePickerLine(i)} style={{backgroundColor:t.bg,borderRadius:8,padding:12,marginBottom:8,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
                   <Text style={{color:line.service?t.text:t.sub,fontSize:14}}>{line.service||'Select service…'}</Text>
@@ -1401,7 +1403,7 @@ export default function HomeScreen() {
                   </View>
                   <View style={{flex:2}}>
                     <Text style={{color:t.sub,fontSize:10,marginBottom:4}}>UNIT PRICE ($)</Text>
-                    <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14}} value={line.unitPrice} onChangeText={v=>updateLine(i,'unitPrice',v)} placeholder="0.00" placeholderTextColor="#7A9A7A" keyboardType="decimal-pad" />
+                    <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14}} value={line.unitPrice} onChangeText={v=>updateLine(i,'unitPrice',v)} placeholder="0.00" placeholderTextColor={t.sub} keyboardType="decimal-pad" />
                   </View>
                   <View style={{flex:1.5,justifyContent:'flex-end'}}>
                     <Text style={{color:t.accent,fontSize:14,fontWeight:'600',textAlign:'right',padding:12}}>{fmt(Number(line.quantity||0)*Number(line.unitPrice||0))}</Text>
@@ -1446,15 +1448,15 @@ export default function HomeScreen() {
               <View style={{flexDirection:'row',gap:12,marginBottom:12}}>
                 <View style={{flex:1}}>
                   <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>TAX RATE (%)</Text>
-                  <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14}} value={invoiceForm.taxRate} onChangeText={v=>setInvoiceForm(f=>({...f,taxRate:v}))} placeholder="0" placeholderTextColor="#7A9A7A" keyboardType="decimal-pad" />
+                  <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14}} value={invoiceForm.taxRate} onChangeText={v=>setInvoiceForm(f=>({...f,taxRate:v}))} placeholder="0" placeholderTextColor={t.sub} keyboardType="decimal-pad" />
                 </View>
                 <View style={{flex:1}}>
                   <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>SHIPPING ($)</Text>
-                  <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14}} value={invoiceForm.shipping} onChangeText={v=>setInvoiceForm(f=>({...f,shipping:v}))} placeholder="0.00" placeholderTextColor="#7A9A7A" keyboardType="decimal-pad" />
+                  <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14}} value={invoiceForm.shipping} onChangeText={v=>setInvoiceForm(f=>({...f,shipping:v}))} placeholder="0.00" placeholderTextColor={t.sub} keyboardType="decimal-pad" />
                 </View>
                 <View style={{flex:1}}>
                   <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>DISCOUNT ($)</Text>
-                  <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14}} value={invoiceForm.discount} onChangeText={v=>setInvoiceForm(f=>({...f,discount:v}))} placeholder="0.00" placeholderTextColor="#7A9A7A" keyboardType="decimal-pad" />
+                  <TextInput style={{backgroundColor:t.bg,borderRadius:8,padding:12,color:t.text,fontSize:14}} value={invoiceForm.discount} onChangeText={v=>setInvoiceForm(f=>({...f,discount:v}))} placeholder="0.00" placeholderTextColor={t.sub} keyboardType="decimal-pad" />
                 </View>
               </View>
               {(() => {
@@ -1497,7 +1499,7 @@ export default function HomeScreen() {
             </View>
 
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>NOTES (OPTIONAL)</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:24,borderWidth:1,borderColor:t.chip,minHeight:80}} value={invoiceForm.notes} onChangeText={v=>setInvoiceForm(f=>({...f,notes:v}))} placeholder="Payment terms, special instructions..." placeholderTextColor="#7A9A7A" multiline />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:24,borderWidth:1,borderColor:t.chip,minHeight:80}} value={invoiceForm.notes} onChangeText={v=>setInvoiceForm(f=>({...f,notes:v}))} placeholder="Payment terms, special instructions..." placeholderTextColor={t.sub} multiline />
 
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>REPEAT</Text>
             <TouchableOpacity onPress={()=>setShowInvoiceRepeatPicker(true)} style={{backgroundColor:t.card,borderRadius:10,padding:14,marginBottom:8,borderWidth:1,borderColor:t.chip,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
@@ -1533,7 +1535,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
               <Text style={{color:t.text,fontSize:17,fontWeight:'600'}}>{editingExpense ? 'Edit Expense' : 'New Expense'}</Text>
               <TouchableOpacity onPress={saveExpense} disabled={scanningReceipt}>
-                <Text style={{color:scanningReceipt?'#5A7A5A':t.accent,fontSize:16,fontWeight:'600'}}>{scanningReceipt?'Scanning…':'Save'}</Text>
+                <Text style={{color:scanningReceipt?t.sub:t.accent,fontSize:16,fontWeight:'600'}}>{scanningReceipt?'Scanning…':'Save'}</Text>
               </TouchableOpacity>
             </View>
             <TouchableOpacity onPress={async()=>{
@@ -1565,7 +1567,7 @@ export default function HomeScreen() {
               <Text style={{color:scanningReceipt?t.sub:'#A8C4D4',fontSize:15,fontWeight:'600'}}>{scanningReceipt?'Scanning receipt...':'Scan Receipt'}</Text>
             </TouchableOpacity>
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>VENDOR</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={expenseForm.vendor} onChangeText={v=>setExpenseForm(f=>({...f,vendor:v}))} placeholder="Amazon" placeholderTextColor="#7A9A7A" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={expenseForm.vendor} onChangeText={v=>setExpenseForm(f=>({...f,vendor:v}))} placeholder="Amazon" placeholderTextColor={t.sub} />
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>CATEGORY</Text>
             <TouchableOpacity onPress={()=>setShowExpenseCategoryPicker(true)} style={{backgroundColor:t.card,borderRadius:10,padding:14,marginBottom:16,borderWidth:1,borderColor:t.chip,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
               <Text style={{color:expenseForm.category?t.text:t.sub,fontSize:15}}>{expenseForm.category||'Select category...'}</Text>
@@ -1577,7 +1579,7 @@ export default function HomeScreen() {
                 <Text style={{color:t.accent,fontSize:16,fontWeight:'700',marginBottom:16,textAlign:'center'}}>Select Category</Text>
                 <ScrollView>
                   <TouchableOpacity onPress={()=>{Alert.prompt('New Category','Enter a category name',(text)=>{const t=(text||'').trim(); if(t){setExpenseForm(f=>({...f,category:t}));setShowExpenseCategoryPicker(false);}});}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,marginBottom:2}}>
-                    <Text style={{color:'#A8C4D4',fontSize:15,fontWeight:'600'}}>+ Add new category…</Text>
+                    <Text style={{color:t.accent,fontSize:15,fontWeight:'600'}}>+ Add new category…</Text>
                   </TouchableOpacity>
                   {[...EXPENSE_CATEGORIES, ...[...new Set([...expenses,...bills].map(x=>x.category).filter(Boolean))].filter(c=>!EXPENSE_CATEGORIES.includes(c))].sort((a,b)=>a==='Other'?1:b==='Other'?-1:a.localeCompare(b)).map(cat=>(
                     <TouchableOpacity key={cat} onPress={()=>{setExpenseForm(f=>({...f,category:cat}));setShowExpenseCategoryPicker(false);}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,backgroundColor:expenseForm.category===cat?t.chip:'transparent',borderRadius:8,marginBottom:2}}>
@@ -1588,7 +1590,7 @@ export default function HomeScreen() {
               </View>
             </Modal>
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>AMOUNT ($)</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={expenseForm.amount} onChangeText={v=>setExpenseForm(f=>({...f,amount:v}))} placeholder="0.00" placeholderTextColor="#7A9A7A" keyboardType="decimal-pad" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={expenseForm.amount} onChangeText={v=>setExpenseForm(f=>({...f,amount:v}))} placeholder="0.00" placeholderTextColor={t.sub} keyboardType="decimal-pad" />
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>DATE</Text>
             <TouchableOpacity onPress={()=>setShowDatePicker(true)} style={{backgroundColor:t.card,borderRadius:10,padding:14,marginBottom:16,borderWidth:1,borderColor:t.chip,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
               <Text style={{color:t.text,fontSize:15}}>{expenseForm.date ? new Date(expenseForm.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'Select date'}</Text>
@@ -1656,9 +1658,9 @@ export default function HomeScreen() {
               </View>
             </Modal>
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>RECEIPT NUMBER</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={expenseForm.receiptNumber} onChangeText={v=>setExpenseForm(f=>({...f,receiptNumber:v}))} placeholder="REC-001 (optional)" placeholderTextColor="#7A9A7A" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={expenseForm.receiptNumber} onChangeText={v=>setExpenseForm(f=>({...f,receiptNumber:v}))} placeholder="REC-001 (optional)" placeholderTextColor={t.sub} />
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>DESCRIPTION</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={expenseForm.description} onChangeText={v=>setExpenseForm(f=>({...f,description:v}))} placeholder="Office supplies" placeholderTextColor="#7A9A7A" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={expenseForm.description} onChangeText={v=>setExpenseForm(f=>({...f,description:v}))} placeholder="Office supplies" placeholderTextColor={t.sub} />
             <TouchableOpacity onPress={()=>{setShowExpense(false);setEditingExpense(false);}} style={{backgroundColor:t.chip,borderRadius:12,padding:16,alignItems:'center',marginTop:8}}>
               <Text style={{color:t.accent,fontSize:16,fontWeight:'600'}}>Cancel</Text>
             </TouchableOpacity>
@@ -1680,7 +1682,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>VENDOR</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={billForm.vendor} onChangeText={v=>setBillForm(f=>({...f,vendor:v}))} placeholder="Landlord" placeholderTextColor="#7A9A7A" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={billForm.vendor} onChangeText={v=>setBillForm(f=>({...f,vendor:v}))} placeholder="Landlord" placeholderTextColor={t.sub} />
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>CATEGORY</Text>
             <TouchableOpacity onPress={()=>setShowBillCategoryPicker(true)} style={{backgroundColor:t.card,borderRadius:10,padding:14,marginBottom:16,borderWidth:1,borderColor:t.chip,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
               <Text style={{color:billForm.category?t.text:t.sub,fontSize:15}}>{billForm.category||'Select category...'}</Text>
@@ -1692,7 +1694,7 @@ export default function HomeScreen() {
                 <Text style={{color:t.accent,fontSize:16,fontWeight:'700',marginBottom:16,textAlign:'center'}}>Select Category</Text>
                 <ScrollView>
                   <TouchableOpacity onPress={()=>{Alert.prompt('New Category','Enter a category name',(text)=>{const t=(text||'').trim(); if(t){setBillForm(f=>({...f,category:t}));setShowBillCategoryPicker(false);}});}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,marginBottom:2}}>
-                    <Text style={{color:'#A8C4D4',fontSize:15,fontWeight:'600'}}>+ Add new category…</Text>
+                    <Text style={{color:t.accent,fontSize:15,fontWeight:'600'}}>+ Add new category…</Text>
                   </TouchableOpacity>
                   {[...BILL_CATEGORIES, ...[...new Set([...expenses,...bills].map(x=>x.category).filter(Boolean))].filter(c=>!BILL_CATEGORIES.includes(c))].sort((a,b)=>a==='Other'?1:b==='Other'?-1:a.localeCompare(b)).map(cat=>(
                     <TouchableOpacity key={cat} onPress={()=>{setBillForm(f=>({...f,category:cat}));setShowBillCategoryPicker(false);}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,backgroundColor:billForm.category===cat?t.chip:'transparent',borderRadius:8,marginBottom:2}}>
@@ -1703,7 +1705,7 @@ export default function HomeScreen() {
               </View>
             </Modal>
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>AMOUNT ($)</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={billForm.amount?(()=>{const parts=billForm.amount.split('.');const intPart=Number(parts[0].replace(/,/g,'')||0).toLocaleString('en-US');return parts.length>1?intPart+'.'+parts[1]:intPart;})():''} onChangeText={v=>{const raw=v.replace(/,/g,'');if(raw===''||/^\d*\.?\d*$/.test(raw))setBillForm(f=>({...f,amount:raw}));}} placeholder="0.00" placeholderTextColor="#7A9A7A" keyboardType="decimal-pad" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={billForm.amount?(()=>{const parts=billForm.amount.split('.');const intPart=Number(parts[0].replace(/,/g,'')||0).toLocaleString('en-US');return parts.length>1?intPart+'.'+parts[1]:intPart;})():''} onChangeText={v=>{const raw=v.replace(/,/g,'');if(raw===''||/^\d*\.?\d*$/.test(raw))setBillForm(f=>({...f,amount:raw}));}} placeholder="0.00" placeholderTextColor={t.sub} keyboardType="decimal-pad" />
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>BILL DATE</Text>
             <TouchableOpacity onPress={()=>{setBillCalViewYear(new Date().getFullYear());setBillCalViewMonth(new Date().getMonth());setBillDatePickerVisible(true);}} style={{backgroundColor:t.card,borderRadius:10,padding:14,marginBottom:16,borderWidth:1,borderColor:t.chip,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
               <Text style={{color:billForm.billDate?t.text:t.sub,fontSize:15}}>{billForm.billDate ? new Date(billForm.billDate+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'Select date'}</Text>
@@ -1801,7 +1803,7 @@ export default function HomeScreen() {
               </View>
             </Modal>
 <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>DESCRIPTION</Text>
-            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={billForm.description} onChangeText={v=>setBillForm(f=>({...f,description:v}))} placeholder="Monthly rent" placeholderTextColor="#7A9A7A" />
+            <TextInput style={{backgroundColor:t.card,borderRadius:10,padding:14,color:t.text,fontSize:15,marginBottom:16,borderWidth:1,borderColor:t.chip}} value={billForm.description} onChangeText={v=>setBillForm(f=>({...f,description:v}))} placeholder="Monthly rent" placeholderTextColor={t.sub} />
             <Text style={{color:t.sub,fontSize:11,marginBottom:6}}>REPEAT</Text>
             <TouchableOpacity onPress={()=>setShowBillRepeatPicker(true)} style={{backgroundColor:t.card,borderRadius:10,padding:14,marginBottom:8,borderWidth:1,borderColor:t.chip,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
               <Text style={{color:billForm.recurring?t.text:t.sub,fontSize:15}}>{billForm.recurring?('🔁 '+freqLabel(billForm.recurring)):'One-time (does not repeat)'}</Text>
@@ -1830,21 +1832,21 @@ export default function HomeScreen() {
 
       {/* Reports Modal */}
       <Modal visible={showReports} animationType="slide" presentationStyle="pageSheet">
-        <ScrollView style={{flex:1,backgroundColor:'#ffffff'}}>
+        <ScrollView style={{flex:1,backgroundColor:t.bg}}>
           <View style={{padding:24,paddingTop:60}}>
             <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
-              <Text style={{color:'#14281D',fontSize:28,fontWeight:'700'}}>Reports</Text>
+              <Text style={{color:t.text,fontSize:28,fontWeight:'700'}}>Reports</Text>
               <TouchableOpacity onPress={()=>setShowReports(false)}>
-                <Text style={{color:'#2D7A4A',fontSize:16,fontWeight:'600'}}>Done</Text>
+                <Text style={{color:t.accent,fontSize:16,fontWeight:'600'}}>Done</Text>
               </TouchableOpacity>
             </View>
-            <Text style={{color:'#8A9A8A',fontSize:14,marginBottom:20}}>Profit & Loss summary</Text>
+            <Text style={{color:t.sub,fontSize:14,marginBottom:20}}>Profit & Loss summary</Text>
 
             {/* Period toggle */}
-            <View style={{flexDirection:'row',backgroundColor:'#EEF3EE',borderRadius:10,padding:4,marginBottom:24}}>
+            <View style={{flexDirection:'row',backgroundColor:t.chip,borderRadius:10,padding:4,marginBottom:24}}>
               {[{k:'month',l:'This Month'},{k:'ytd',l:'Year to Date'},{k:'all',l:'All Time'}].map(p=>(
-                <TouchableOpacity key={p.k} onPress={()=>setReportPeriod(p.k)} style={{flex:1,paddingVertical:8,borderRadius:8,alignItems:'center',backgroundColor: reportPeriod===p.k ? '#ffffff' : 'transparent', shadowColor:'#000', shadowOpacity: reportPeriod===p.k?0.08:0, shadowRadius:3, shadowOffset:{width:0,height:1}}}>
-                  <Text style={{fontSize:12.5,fontWeight:'600',color: reportPeriod===p.k ? '#14281D' : '#8A9A8A'}}>{p.l}</Text>
+                <TouchableOpacity key={p.k} onPress={()=>setReportPeriod(p.k)} style={{flex:1,paddingVertical:8,borderRadius:8,alignItems:'center',backgroundColor: reportPeriod===p.k ? t.card : 'transparent', shadowColor:'#000', shadowOpacity: reportPeriod===p.k?0.08:0, shadowRadius:3, shadowOffset:{width:0,height:1}}}>
+                  <Text style={{fontSize:12.5,fontWeight:'600',color: reportPeriod===p.k ? t.text : t.sub}}>{p.l}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -1867,11 +1869,11 @@ export default function HomeScreen() {
               fInv.forEach(inv=>(inv.lines||[]).forEach(l=>{ const k=l.service||'Unassigned'; svcRev[k]=(svcRev[k]||0)+Number(l.amount||0); }));
               const svcKeys = Object.keys(svcRev).sort((a,b)=> a==='Unassigned'?1 : b==='Unassigned'?-1 : svcRev[b]-svcRev[a]);
               const hasServices = svcKeys.some(k=>k!=='Unassigned');
-              const card = {backgroundColor:'#F7FAF7',borderRadius:14,padding:18,marginBottom:16,borderWidth:1,borderColor:'#E4ECE4'};
-              const hdr = {color:'#8A9A8A',fontSize:12,fontWeight:'700',letterSpacing:1,marginBottom:10};
+              const card = {backgroundColor:t.card,borderRadius:14,padding:18,marginBottom:16,borderWidth:1,borderColor:t.border};
+              const hdr = {color:t.sub,fontSize:12,fontWeight:'700',letterSpacing:1,marginBottom:10};
               const row = (label,val,color,bold)=>(
                 <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:bold?0:12}}>
-                  <Text style={{color: bold?'#14281D':'#5A6B5A',fontSize: bold?16:14,fontWeight: bold?'700':'400'}}>{label}</Text>
+                  <Text style={{color:t.text,fontSize: bold?16:14,fontWeight: bold?'700':'400'}}>{label}</Text>
                   <Text style={{color:color,fontSize: bold?20:14,fontWeight: bold?'700':'600'}}>{fmt(val)}</Text>
                 </View>
               );
@@ -1879,9 +1881,9 @@ export default function HomeScreen() {
                 <View>
                   <Text style={hdr}>INCOME</Text>
                   <View style={card}>
-                    {row('Total invoiced', invoiced, '#14281D')}
-                    {row('Paid', paid, '#2D7A4A')}
-                    {row('Outstanding', outstanding, '#B7791F')}
+                    {row('Total invoiced', invoiced, t.text)}
+                    {row('Paid', paid, tPos)}
+                    {row('Outstanding', outstanding, t.gold)}
                   </View>
 
                   {hasServices && (
@@ -1890,35 +1892,35 @@ export default function HomeScreen() {
                       <View style={card}>
                         {svcKeys.map((s,idx)=>(
                           <View key={s} style={{flexDirection:'row',justifyContent:'space-between',marginBottom:idx===svcKeys.length-1?0:10}}>
-                            <Text style={{color: s==='Unassigned'?'#B0BCB0':'#5A6B5A',fontSize:14,fontStyle: s==='Unassigned'?'italic':'normal'}}>{s}</Text>
-                            <Text style={{color:'#2D7A4A',fontSize:14,fontWeight:'500'}}>{fmt(svcRev[s])}</Text>
+                            <Text style={{color: s==='Unassigned'?t.sub:t.text,fontSize:14,fontStyle: s==='Unassigned'?'italic':'normal'}}>{s}</Text>
+                            <Text style={{color:tPos,fontSize:14,fontWeight:'500'}}>{fmt(svcRev[s])}</Text>
                           </View>
                         ))}
                       </View>
-                      <Text style={{color:'#B0BCB0',fontSize:11,marginTop:-6,marginBottom:16}}>Based on invoiced line items in this period.</Text>
+                      <Text style={{color:t.sub,fontSize:11,marginTop:-6,marginBottom:16}}>Based on invoiced line items in this period.</Text>
                     </View>
                   )}
 
                   <Text style={hdr}>EXPENSES</Text>
                   <View style={card}>
-                    {row('Total expenses', totalExp, '#C0392B')}
-                    {cats.length>0 && <View style={{height:1,backgroundColor:'#E4ECE4',marginVertical:10}}/>}
+                    {row('Total expenses', totalExp, t.danger)}
+                    {cats.length>0 && <View style={{height:1,backgroundColor:t.border,marginVertical:10}}/>}
                     {cats.map(c=>(
                       <View key={c} style={{flexDirection:'row',justifyContent:'space-between',marginBottom:8}}>
-                        <Text style={{color:'#8A9A8A',fontSize:13}}>{c}</Text>
-                        <Text style={{color:'#9A5A52',fontSize:13,fontWeight:'500'}}>{fmt(byCat[c])}</Text>
+                        <Text style={{color:t.sub,fontSize:13}}>{c}</Text>
+                        <Text style={{color:t.danger,fontSize:13,fontWeight:'500'}}>{fmt(byCat[c])}</Text>
                       </View>
                     ))}
-                    {cats.length===0 && <Text style={{color:'#B0BCB0',fontSize:13,fontStyle:'italic'}}>No expenses in this period</Text>}
+                    {cats.length===0 && <Text style={{color:t.sub,fontSize:13,fontStyle:'italic'}}>No expenses in this period</Text>}
                   </View>
 
-                  {owed > 0 ? <Text style={{color:'#B7791F',fontSize:12,marginBottom:16}}>Unpaid bills still owed (not counted in profit): {fmt(owed)}</Text> : null}
+                  {owed > 0 ? <Text style={{color:t.gold,fontSize:12,marginBottom:16}}>Unpaid bills still owed (not counted in profit): {fmt(owed)}</Text> : null}
                   <Text style={hdr}>NET INCOME</Text>
-                  <View style={[card,{backgroundColor: net>=0?'#EAF6EE':'#FBEEEC', borderColor: net>=0?'#CDE9D6':'#F3D6D1'}]}>
-                    {row('Revenue (paid)', paid, '#2D7A4A')}
-                    {row('Less expenses', totalExp, '#C0392B')}
-                    <View style={{height:1,backgroundColor: net>=0?'#CDE9D6':'#F3D6D1',marginVertical:12}}/>
-                    {row(net>=0?'Net profit':'Net loss', net, net>=0?'#2D7A4A':'#C0392B', true)}
+                  <View style={[card,{backgroundColor: (net>=0?tPos:t.danger)+'1F', borderColor: (net>=0?tPos:t.danger)+'55'}]}>
+                    {row('Revenue (paid)', paid, tPos)}
+                    {row('Less expenses', totalExp, t.danger)}
+                    <View style={{height:1,backgroundColor: (net>=0?tPos:t.danger)+'55',marginVertical:12}}/>
+                    {row(net>=0?'Net profit':'Net loss', net, net>=0?tPos:t.danger, true)}
                   </View>
                   <View style={{height:40}}/>
                 </View>
@@ -2027,8 +2029,8 @@ export default function HomeScreen() {
                       setShowCustomerForm(false);
                       loadCustomers(org.id,token);
                     }catch(e){Alert.alert('Error','Could not save customer');}
-                  }} style={{flex:2,backgroundColor:'#2D6A4F',borderRadius:10,padding:12,alignItems:'center'}}>
-                    <Text style={{color:t.text,fontSize:14,fontWeight:'600'}}>Save</Text>
+                  }} style={{flex:2,backgroundColor:t.accent,borderRadius:10,padding:12,alignItems:'center'}}>
+                    <Text style={{color:t.bg,fontSize:14,fontWeight:'600'}}>Save</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -2102,8 +2104,8 @@ export default function HomeScreen() {
                       setShowVendorForm(false);
                       loadVendors(org.id,token);
                     }catch(e){Alert.alert('Error','Could not save vendor');}
-                  }} style={{flex:2,backgroundColor:'#2D6A4F',borderRadius:10,padding:12,alignItems:'center'}}>
-                    <Text style={{color:t.text,fontSize:14,fontWeight:'600'}}>Save</Text>
+                  }} style={{flex:2,backgroundColor:t.accent,borderRadius:10,padding:12,alignItems:'center'}}>
+                    <Text style={{color:t.bg,fontSize:14,fontWeight:'600'}}>Save</Text>
                   </TouchableOpacity>
                 </View>
               </View>
