@@ -347,6 +347,24 @@ export default function HomeScreen() {
     finally { setDemoBusy(false); }
   }
 
+  // Forgot password: the server emails a link to the website's reset page. It always
+  // answers the same way, so the app never reveals whether an email has an account.
+  function forgotPassword() {
+    promptText('Reset your password', "Enter your email and we'll send you a link to reset your password.", [
+      { text:'Cancel', style:'cancel' },
+      { text:'Send link', onPress: async (typed) => {
+        const addr = String(typed || '').trim();
+        if (!addr || !addr.includes('@')) { Alert.alert('Email needed', 'Please enter the email address you sign in with.'); return; }
+        try {
+          const r = await fetch(API+'/auth/forgot-password', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email: addr }) });
+          if (!r.ok) { Alert.alert('Error', 'Could not send the reset link. Please try again.'); return; }
+          setEmail(addr);
+          Alert.alert('Check your email', 'If that email is registered, a reset link is on its way. Open the link to choose a new password, then come back here and sign in.');
+        } catch(e) { Alert.alert('Error', 'Cannot connect. Please try again.'); }
+      }}
+    ], 'plain-text', email, 'email-address');
+  }
+
   async function login() {
     try {
       const r = await fetch(API+'/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password}) });
@@ -854,6 +872,27 @@ export default function HomeScreen() {
 
   // While we try to restore a saved session on launch, show a brief splash
   // instead of flashing the login screen.
+  // Type-in window used on Android (iPhone uses the system prompt). Built once here so
+  // both the sign-in screen and the main screen can show it.
+  const askModal = (
+      <Modal visible={!!ask} transparent animationType="fade" onRequestClose={()=>setAsk(null)}>
+        <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.5)',paddingHorizontal:28,paddingTop:110}}>
+          <View style={{backgroundColor:t.card,borderRadius:16,padding:20,borderWidth:1,borderColor:t.border}}>
+            <Text style={{color:t.text,fontSize:17,fontWeight:'700',marginBottom:6}}>{ask?.title}</Text>
+            {ask?.message ? <Text style={{color:t.sub,fontSize:14,marginBottom:14}}>{ask.message}</Text> : null}
+            <TextInput autoFocus value={askValue} onChangeText={setAskValue} secureTextEntry={!!ask?.secure} keyboardType={ask?.keyboardType || 'default'} autoCapitalize={(ask?.secure || ask?.keyboardType==='email-address') ? 'none' : 'sentences'} autoCorrect={false} style={{backgroundColor:t.input,borderRadius:10,padding:12,color:t.text,fontSize:16,marginBottom:16,borderWidth:1,borderColor:t.border}} />
+            <View style={{flexDirection:'row',justifyContent:'flex-end',gap:10}}>
+              {(ask?.buttons || []).map((b,idx)=>(
+                <TouchableOpacity key={idx} onPress={()=>{ const v = askValue; setAsk(null); setAskValue(''); if (b.onPress) b.onPress(v); }} style={{paddingVertical:10,paddingHorizontal:16,borderRadius:10,backgroundColor: b.style==='cancel' ? t.chip : (b.style==='destructive' ? t.danger : t.accent)}}>
+                  <Text style={{color: b.style==='cancel' ? t.text : t.bg,fontSize:14,fontWeight:'600'}}>{b.text}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
+  );
+
   if (!user && restoring) {
     return (
       <View style={{flex:1,backgroundColor:t.card,alignItems:'center',justifyContent:'center'}}>
@@ -908,6 +947,9 @@ export default function HomeScreen() {
           <TouchableOpacity style={{width:'100%',backgroundColor:t.accent,borderRadius:12,padding:16,alignItems:'center'}} onPress={login}>
             <Text style={{fontSize:16,fontWeight:'600',color:t.card}}>Sign in</Text>
           </TouchableOpacity>
+          <TouchableOpacity style={{marginTop:14}} onPress={forgotPassword}>
+            <Text style={{color:t.accent,fontSize:14,textAlign:'center'}}>Forgot password?</Text>
+          </TouchableOpacity>
           <TouchableOpacity style={{marginTop:16}} onPress={()=>setShowRegister(true)}>
             <Text style={{color:t.sub,fontSize:14,textAlign:'center'}}>Don't have an account? <Text style={{color:t.accent}}>Register</Text></Text>
           </TouchableOpacity>
@@ -922,6 +964,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
           <Text style={{color:t.sub,fontSize:12,textAlign:'center',marginTop:8}}>See how it works with sample data — no account needed.</Text>
         </ScrollView>
+        {askModal}
         <Modal visible={showRegister} animationType="slide" presentationStyle="pageSheet">
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{flex:1,backgroundColor:t.card}}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:24,paddingTop:60}}>
@@ -2349,23 +2392,7 @@ export default function HomeScreen() {
       </Modal>
 
 
-      {/* Text prompt for Android (iPhone uses the system prompt) */}
-      <Modal visible={!!ask} transparent animationType="fade" onRequestClose={()=>setAsk(null)}>
-        <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.5)',paddingHorizontal:28,paddingTop:110}}>
-          <View style={{backgroundColor:t.card,borderRadius:16,padding:20,borderWidth:1,borderColor:t.border}}>
-            <Text style={{color:t.text,fontSize:17,fontWeight:'700',marginBottom:6}}>{ask?.title}</Text>
-            {ask?.message ? <Text style={{color:t.sub,fontSize:14,marginBottom:14}}>{ask.message}</Text> : null}
-            <TextInput autoFocus value={askValue} onChangeText={setAskValue} secureTextEntry={!!ask?.secure} keyboardType={ask?.keyboardType || 'default'} autoCapitalize={ask?.secure ? 'none' : 'sentences'} style={{backgroundColor:t.input,borderRadius:10,padding:12,color:t.text,fontSize:16,marginBottom:16,borderWidth:1,borderColor:t.border}} />
-            <View style={{flexDirection:'row',justifyContent:'flex-end',gap:10}}>
-              {(ask?.buttons || []).map((b,idx)=>(
-                <TouchableOpacity key={idx} onPress={()=>{ const v = askValue; setAsk(null); setAskValue(''); if (b.onPress) b.onPress(v); }} style={{paddingVertical:10,paddingHorizontal:16,borderRadius:10,backgroundColor: b.style==='cancel' ? t.chip : (b.style==='destructive' ? t.danger : t.accent)}}>
-                  <Text style={{color: b.style==='cancel' ? t.text : t.bg,fontSize:14,fontWeight:'600'}}>{b.text}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {askModal}
     </ScrollView>
   );
 }
