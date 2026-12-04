@@ -635,6 +635,10 @@ export default function HomeScreen() {
   async function saveExpense() {
     if (scanningReceipt) return Alert.alert('Please wait', 'Still scanning your receipt — give it a moment, then tap Save.');
     if (!expenseForm.vendor || !expenseForm.amount) return Alert.alert('Error', 'Fill in vendor and amount');
+    // Category and payment method decide which accounts the expense posts to, so don't let
+    // them be left blank (blank silently posted to Other Expenses / the bank account).
+    if (!expenseForm.category) return Alert.alert('Category needed', 'Pick a category for this expense.');
+    if (!expenseForm.paymentMethod) return Alert.alert('Payment method needed', 'How was this paid? Choose "Personal funds (owner paid)" if you used your own money or card.');
     const receiptToUpload = pendingReceiptBase64.current; console.log('RECEIPT TO UPLOAD:', !!receiptToUpload, receiptToUpload ? receiptToUpload.slice(0,20) : 'null');
     try {
       const method = editingExpense ? 'PATCH' : 'POST';
@@ -1766,7 +1770,7 @@ export default function HomeScreen() {
               <View style={{backgroundColor:t.card,borderTopLeftRadius:20,borderTopRightRadius:20,padding:20,maxHeight:'60%'}}>
                 <Text style={{color:t.accent,fontSize:16,fontWeight:'700',marginBottom:16,textAlign:'center'}}>Select Payment Method</Text>
                 <ScrollView>
-                  {['Cash','Check','Credit Card','Debit Card','ACH / Bank Transfer','Wire Transfer','PayPal','Venmo','Zelle','Other'].map(pm=>(
+                  {['Personal funds (owner paid)','Cash','Check','Credit Card','Debit Card','ACH / Bank Transfer','Wire Transfer','PayPal','Venmo','Zelle','Other'].map(pm=>(
                     <TouchableOpacity key={pm} onPress={()=>{setExpenseForm(f=>({...f,paymentMethod:pm}));setShowPaymentMethodPicker(false);}} style={{padding:14,borderBottomWidth:0.5,borderBottomColor:t.chip,backgroundColor:expenseForm.paymentMethod===pm?t.chip:'transparent',borderRadius:8,marginBottom:2}}>
                       <Text style={{color:expenseForm.paymentMethod===pm?t.accent:t.text,fontSize:15}}>{pm}</Text>
                     </TouchableOpacity>
